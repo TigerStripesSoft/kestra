@@ -1771,6 +1771,7 @@ export type MiscControllerConfiguration = {
     isAiApiKeyConfigured?: boolean;
     isBasicAuthInitialized?: boolean;
     isBasicAuthManagedByConfig?: boolean;
+    isOidcEnabled?: boolean;
     pluginsHash?: number;
     isPluginAutoInstallEnabled?: boolean;
     isPluginEndpointsEnabled?: boolean;
@@ -1787,6 +1788,8 @@ export type MiscControllerEnvironment = {
  */
 export type MiscControllerLoginConfiguration = {
     isBasicAuthInitialized?: boolean;
+    isOidcEnabled?: boolean;
+    oidcDisplayName?: string;
 };
 
 export type MiscControllerLoginRequest = {
@@ -3586,6 +3589,82 @@ export type MarkUnreadResponses = {
      */
     200: unknown;
 };
+
+export type CallbackData = {
+    body?: never;
+    path?: never;
+    query?: {
+        code?: string | null;
+        state?: string | null;
+        error?: string | null;
+    };
+    url: '/api/v1/oidc/callback';
+};
+
+export type CallbackErrors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type CallbackError = CallbackErrors[keyof CallbackErrors];
+
+export type CallbackResponses = {
+    /**
+     * callback 200 response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type CallbackResponse = CallbackResponses[keyof CallbackResponses];
+
+export type Login1Data = {
+    body?: never;
+    path?: never;
+    query?: {
+        from?: string | null;
+    };
+    url: '/api/v1/oidc/login';
+};
+
+export type Login1Errors = {
+    /**
+     * Authentication required
+     */
+    401: ProblemDetail;
+    /**
+     * Access denied
+     */
+    403: ProblemDetail;
+    /**
+     * Internal server error
+     */
+    500: ProblemDetail;
+};
+
+export type Login1Error = Login1Errors[keyof Login1Errors];
+
+export type Login1Responses = {
+    /**
+     * login_1 200 response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type Login1Response = Login1Responses[keyof Login1Responses];
 
 export type GetExpressionFiltersData = {
     body?: never;

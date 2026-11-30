@@ -32,6 +32,7 @@ dependencies {
     def langchain4jVersion = "1.23.0"
     def langchain4jCommunityVersion = "1.23.0-beta33"
     def jettyVersion = "12.0.41" // Wiremock uses an older version as Micronaut
+    def nimbusVersion = "10.11"
 
     // as Jackson is in the Micronaut BOM, to force its version we need to use enforcedPlatform but it didn't really work, see later :(
     // This pins Jackson 2 (com.fasterxml.jackson) only, which is what Kestra's own JacksonMapper hub uses.
@@ -90,6 +91,9 @@ dependencies {
         api("com.fasterxml.uuid:java-uuid-generator:$jugVersion")
         // issue with the Docker lib having a too old version for the k8s extension
         api("org.apache.commons:commons-compress:1.28.0")
+
+        // OpenID Connect ID token verification (JWKS + JWS) for the OSS OIDC login
+        api "com.nimbusds:nimbus-jose-jwt:$nimbusVersion"
 
         // Kafka
         api "org.apache.kafka:kafka-clients:$kafkaVersion"

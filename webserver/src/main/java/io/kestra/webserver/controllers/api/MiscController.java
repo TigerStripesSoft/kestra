@@ -27,6 +27,8 @@ import io.kestra.mcp.PlatformMcpServerProvider;
 import io.kestra.webserver.configuration.CookiesConfiguration;
 import io.kestra.webserver.services.BasicAuthCredentials;
 import io.kestra.webserver.services.BasicAuthService;
+import io.kestra.webserver.services.OidcAuthService;
+import io.kestra.webserver.services.OidcConfiguration;
 import io.kestra.webserver.services.ai.AiServiceManager;
 
 import io.micronaut.context.ApplicationContext;
@@ -80,6 +82,9 @@ public class MiscController {
 
     @Inject
     Optional<BasicAuthService> basicAuthService = Optional.empty();
+
+    @Inject
+    OidcConfiguration oidcConfiguration;
 
     @Inject
     Optional<AiServiceManager> aiServiceManager = Optional.empty();
@@ -169,6 +174,7 @@ public class MiscController {
             .isAiApiKeyConfigured(aiServiceManager.map(AiServiceManager::hasConfiguredProvider).orElse(false))
             .isBasicAuthInitialized(isBasicAuthInitialized())
             .isBasicAuthManagedByConfig(basicAuthService.map(BasicAuthService::isManagedByConfig).orElse(false))
+            .isOidcEnabled(isOidcEnabled())
             .systemNamespace(systemFlowsConfiguration.namespace())
             .hiddenLabelsPrefixes(hiddenLabelsPrefixes)
             .url(kestraUrl)
@@ -196,11 +202,16 @@ public class MiscController {
         description = "Public endpoint available to unauthenticated users; exposes only what the login/setup UI needs."
     )
     public LoginConfiguration getLoginConfiguration() {
-        return new LoginConfiguration(isBasicAuthInitialized());
+        boolean oidcEnabled = isOidcEnabled();
+        return new LoginConfiguration(isBasicAuthInitialized(), oidcEnabled, oidcEnabled ? oidcConfiguration.displayName() : null);
     }
 
     private boolean isBasicAuthInitialized() {
         return basicAuthService.map(BasicAuthService::isBasicAuthInitialized).orElse(false);
+    }
+
+    private boolean isOidcEnabled() {
+        return oidcConfiguration.isEnabled();
     }
 
     /**
@@ -309,7 +320,14 @@ public class MiscController {
             .sameSite(SameSite.Strict)
             .maxAge(0);
 
-        return HttpResponse.noContent().cookie(cookie).cookie(flagCookie);
+        Cookie oidcCookie = Cookie.of(OidcAuthService.OIDC_SESSION_COOKIE_NAME, "")
+            .path("/")
+            .httpOnly(true)
+            .secure(secure)
+            .sameSite(SameSite.Lax)
+            .maxAge(0);
+
+        return HttpResponse.noContent().cookie(cookie).cookie(flagCookie).cookie(oidcCookie);
     }
 
     private Cookie authCookie(HttpRequest<?> request, String username, String password) {
@@ -392,6 +410,8 @@ public class MiscController {
 
         Boolean isBasicAuthManagedByConfig;
 
+        Boolean isOidcEnabled;
+
         Long pluginsHash;
 
         Boolean isPluginAutoInstallEnabled;
@@ -426,6 +446,9 @@ public class MiscController {
     /**
      * Minimal configuration exposed to unauthenticated callers for the login/setup UI.
      */
-    public record LoginConfiguration(@JsonInclude Boolean isBasicAuthInitialized) {
+    public record LoginConfiguration(
+        @JsonInclude Boolean isBasicAuthInitialized,
+        @JsonInclude Boolean isOidcEnabled,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String oidcDisplayName) {
     }
 }

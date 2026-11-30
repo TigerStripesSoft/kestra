@@ -1,12 +1,19 @@
 package io.kestra.webserver.filter;
 
 import java.util.Base64;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import io.kestra.webserver.services.BasicAuthService;
+import io.kestra.webserver.services.OidcAuthService;
 
+import io.micronaut.http.HttpMethod;
 import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpResponse;
+import io.micronaut.http.simple.SimpleHttpRequest;
+import io.micronaut.http.server.HttpServerConfiguration;
+import io.micronaut.security.csrf.validator.CsrfTokenValidator;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MutableHttpRequest;
 import io.micronaut.http.client.annotation.Client;
@@ -20,6 +27,7 @@ import jakarta.inject.Inject;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 
 @MicronautTest
 class CsrfTokenFilterTest {
@@ -40,6 +48,21 @@ class CsrfTokenFilterTest {
         return Base64.getEncoder().encodeToString(
             (basicAuthConfiguration.getUsername() + ":" + basicAuthConfiguration.getPassword()).getBytes()
         );
+    }
+
+    @Test
+    void shouldTreatAnOidcSessionCookieAsAnAmbientCredential() {
+        // Given a browser authenticated by the OIDC session cookie alone
+        CsrfTokenFilter filter = new CsrfTokenFilter(List.of(), mock(CsrfTokenValidator.class), new HttpServerConfiguration());
+        MutableHttpRequest<?> request = new SimpleHttpRequest<>(HttpMethod.POST, "/api/v1/main/flows", "{}")
+            .cookie(Cookie.of(OidcAuthService.OIDC_SESSION_COOKIE_NAME, "a-session"));
+
+        // When
+        HttpResponse<?> response = filter.csrfFilter(request);
+
+        // Then a write without a CSRF token is rejected instead of relying on the cookie alone
+        assertThat(response.getStatus().getCode()).isEqualTo(HttpStatus.FORBIDDEN.getCode());
+        assertThat(filter.csrfFilter(new SimpleHttpRequest<>(HttpMethod.POST, "/api/v1/main/flows", "{}"))).isNull();
     }
 
     @Test

@@ -5,10 +5,11 @@ import BasicAuthLogin from "./BasicAuthLogin.vue"
 import {i18nMount} from "../../../tests/unit/i18nMount"
 import {storageKeys} from "../../utils/constants"
 
-const {route, push, shouldShowWelcome} = vi.hoisted(() => ({
+const {route, push, shouldShowWelcome, loginConfiguration} = vi.hoisted(() => ({
     route: {query: {} as Record<string, string>, params: {} as Record<string, string>},
     push: vi.fn(),
     shouldShowWelcome: vi.fn(),
+    loginConfiguration: {current: {isBasicAuthInitialized: true} as Record<string, unknown>},
 }))
 vi.mock("vue-router", () => ({
     useRoute: () => route,
@@ -16,7 +17,7 @@ vi.mock("vue-router", () => ({
 }))
 vi.mock("@kestra-io/kestra-sdk", async (importOriginal) => ({
     ...await importOriginal<typeof import("@kestra-io/kestra-sdk")>(),
-    useClient: () => ({get: vi.fn().mockResolvedValue({data: {isBasicAuthInitialized: true}})}),
+    useClient: () => ({get: vi.fn().mockResolvedValue({data: loginConfiguration.current})}),
 }))
 vi.mock("../../utils/basicAuth", () => ({signIn: vi.fn().mockResolvedValue({username: "admin@kestra.io"})}))
 vi.mock("../../utils/welcomeGuard", () => ({shouldShowWelcome}))
@@ -26,7 +27,14 @@ vi.mock("override/stores/misc", () => ({useMiscStore: () => ({loadConfigs: vi.fn
 const messages = {
     email: "Email",
     password: "Password",
-    setup: {login_title: "Login", login: "Login", troubleshooting: "Troubleshooting"},
+    setup: {
+        login_title: "Login",
+        login: "Login",
+        troubleshooting: "Troubleshooting",
+        oidc_sign_in: "Sign in with {provider}",
+        oidc_default_provider: "SSO",
+        oidc_error: "Single sign-on failed.",
+    },
     gantt: "Gantt",
     login_redirect_hint: {
         after_sign_in: "After sign-in",
@@ -46,6 +54,7 @@ beforeEach(() => {
     route.params = {}
     push.mockReset()
     shouldShowWelcome.mockReset()
+    loginConfiguration.current = {isBasicAuthInitialized: true}
 })
 
 afterEach(() => {
@@ -80,6 +89,46 @@ describe("BasicAuthLogin redirect ('from' param) open-redirect protection", () =
 
         const hiddenInput = wrapper.find<HTMLInputElement>("input[name=\"from\"]")
         expect(hiddenInput.element.value).toBe("/flows/edit/1")
+    })
+})
+
+describe("BasicAuthLogin single sign-on", () => {
+    it("offers the provider button, named after the provider, when OIDC is enabled", async () => {
+        // Given
+        loginConfiguration.current = {isBasicAuthInitialized: true, isOidcEnabled: true, oidcDisplayName: "Authalia"}
+
+        // When
+        const wrapper = mountLogin()
+        await flushPromises()
+
+        // Then
+        expect(wrapper.find("[data-test=\"oidc-sign-in\"]").text()).toContain("Authalia")
+        expect(wrapper.find("form").exists()).toBe(true)
+    })
+
+    it("hides the provider button when OIDC is disabled", async () => {
+        // Given
+        loginConfiguration.current = {isBasicAuthInitialized: true, isOidcEnabled: false}
+
+        // When
+        const wrapper = mountLogin()
+        await flushPromises()
+
+        // Then
+        expect(wrapper.find("[data-test=\"oidc-sign-in\"]").exists()).toBe(false)
+    })
+
+    it("hides the password form on an instance that only has OIDC", async () => {
+        // Given
+        loginConfiguration.current = {isBasicAuthInitialized: false, isOidcEnabled: true, oidcDisplayName: "Authalia"}
+
+        // When
+        const wrapper = mountLogin()
+        await flushPromises()
+
+        // Then
+        expect(wrapper.find("form").exists()).toBe(false)
+        expect(wrapper.find("[data-test=\"oidc-sign-in\"]").exists()).toBe(true)
     })
 })
 

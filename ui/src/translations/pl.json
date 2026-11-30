@@ -2497,6 +2497,9 @@
       }
     },
     "setup": {
+      "oidc_sign_in": "Zaloguj się przez {provider}",
+      "oidc_default_provider": "SSO",
+      "oidc_error": "Logowanie przez pojedyncze logowanie nie powiodło się. Spróbuj ponownie lub skontaktuj się z administratorem.",
       "login": "Zaloguj się",
       "login_title": "Zaloguj się do Kestra",
       "logout": "Wyloguj się",

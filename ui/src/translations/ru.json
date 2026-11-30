@@ -2497,6 +2497,9 @@
       }
     },
     "setup": {
+      "oidc_sign_in": "Войти через {provider}",
+      "oidc_default_provider": "SSO",
+      "oidc_error": "Не удалось войти через единый вход. Повторите попытку или обратитесь к администратору.",
       "login": "Войти",
       "login_title": "Войти в Kestra",
       "logout": "Выход",

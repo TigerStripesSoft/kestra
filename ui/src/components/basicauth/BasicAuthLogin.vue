@@ -9,7 +9,17 @@
             <span v-if="hintDetail" class="oss-login__hint-detail">{{ hintDetail }}</span>
         </div>
 
-        <KsForm ref="form" :model="credentials" :rules="rules" class="oss-login__form" @submit.prevent="handleSubmit">
+        <KsButton
+            v-if="oidcEnabled"
+            type="primary"
+            class="oss-login__submit"
+            data-test="oidc-sign-in"
+            @click="signInWithProvider"
+        >
+            {{ $t("setup.oidc_sign_in", {provider: providerName}) }}
+        </KsButton>
+
+        <KsForm v-if="showPasswordForm" ref="form" :model="credentials" :rules="rules" class="oss-login__form" @submit.prevent="handleSubmit">
             <input type="hidden" name="from" :value="redirectPath">
 
             <KsFormItem prop="username">
@@ -56,7 +66,7 @@
 </template>
 
 <script setup lang="ts">
-    import {ref, computed} from "vue"
+    import {ref, computed, onMounted} from "vue"
     import {useRouter, useRoute} from "vue-router"
     import {useI18n} from "vue-i18n"
     import {KsMessage, KsIcon} from "@kestra-io/design-system"
@@ -94,6 +104,7 @@
     const form = ref<FormInstance>()
     const isLoading = ref(false)
     const credentials = ref<Credentials>({username: "", password: ""})
+    const loginConfig = ref<MiscControllerLoginConfiguration>()
 
     const SHORT_ID_LENGTH = 8
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -148,10 +159,34 @@
     const axios = useClient()
 
 
-    const checkServerInitialization = async () => {
+    const loadLoginConfiguration = async () => {
         const response = await axios.get<MiscControllerLoginConfiguration>(`${apiUrlWithoutTenants()}/configs/login`, {timeout: 10000})
-        return response.data?.isBasicAuthInitialized
+        loginConfig.value = response.data
+        return response.data
     }
+
+    const checkServerInitialization = async () => (await loadLoginConfiguration())?.isBasicAuthInitialized
+
+    const oidcEnabled = computed(() => loginConfig.value?.isOidcEnabled === true)
+    const providerName = computed(() => loginConfig.value?.oidcDisplayName || t("setup.oidc_default_provider"))
+    // An instance with OIDC and no local account has no password to offer.
+    const showPasswordForm = computed(() => loginConfig.value?.isBasicAuthInitialized !== false)
+
+    const signInWithProvider = () => {
+        const from = redirectPath.value ? `?from=${encodeURIComponent(redirectPath.value)}` : ""
+        window.location.assign(`${apiUrlWithoutTenants()}/oidc/login${from}`)
+    }
+
+    onMounted(async () => {
+        try {
+            await loadLoginConfiguration()
+        } catch {
+            // the password form stays available so a transient failure does not lock the page
+        }
+        if (route.query.error === "oidc") {
+            KsMessage.error({message: t("setup.oidc_error")})
+        }
+    })
 
     /**
      * `useClient()` is a fetch-based facade, not axios. A network-level failure rejects with the raw

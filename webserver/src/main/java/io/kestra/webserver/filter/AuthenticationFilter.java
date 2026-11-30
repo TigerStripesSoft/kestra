@@ -8,6 +8,7 @@ import org.reactivestreams.Publisher;
 
 import io.kestra.webserver.annotation.AnonymousAccess;
 import io.kestra.webserver.services.BasicAuthService;
+import io.kestra.webserver.services.OidcAuthService;
 import io.kestra.webserver.utils.RequestUtils;
 
 import io.micronaut.context.annotation.Requires;
@@ -38,13 +39,16 @@ public class AuthenticationFilter implements HttpServerFilter {
     private static final String API_PREFIX = "/api/v1";
 
     private final BasicAuthService basicAuthService;
+    private final Optional<OidcAuthService> oidcAuthService;
     private final String contextPath;
 
     @Inject
     public AuthenticationFilter(
         BasicAuthService basicAuthService,
+        Optional<OidcAuthService> oidcAuthService,
         @Value("${micronaut.server.context-path:}") String contextPath) {
         this.basicAuthService = Objects.requireNonNull(basicAuthService);
+        this.oidcAuthService = Objects.requireNonNull(oidcAuthService);
         this.contextPath = RequestUtils.normalizeContextPath(contextPath);
     }
 
@@ -76,8 +80,10 @@ public class AuthenticationFilter implements HttpServerFilter {
             .flux()
             .flatMap(basicAuthConfiguration ->
             {
-                boolean isConfigEndpoint = "/api/v1/configs/login".equals(normalizedPath)
+                boolean isPreAuthEndpoint = "/api/v1/configs/login".equals(normalizedPath)
                     || "/api/v1/login".equals(normalizedPath)
+                    || "/api/v1/oidc/login".equals(normalizedPath)
+                    || "/api/v1/oidc/callback".equals(normalizedPath)
                     || ((normalizedPath.matches("/api/v1(/[^/]+)?/basicAuth") || "/api/v1/basicAuthValidationErrors".equals(normalizedPath))
                         && !basicAuthService.isBasicAuthInitialized());
 
@@ -92,11 +98,14 @@ public class AuthenticationFilter implements HttpServerFilter {
                 boolean mcpAuthHandled = request.getAttribute(McpServerAuthenticationFilter.MCP_AUTH_HANDLED, Boolean.class)
                     .orElse(false);
 
-                if (isConfigEndpoint || isOpenUrl || isManagementEndpoint(request) || mcpAuthHandled) {
+                if (isPreAuthEndpoint || isOpenUrl || isManagementEndpoint(request) || mcpAuthHandled) {
                     return chain.proceed(request);
                 }
 
-                if (!basicAuthService.isAuthenticated(request)) {
+                boolean authenticated = basicAuthService.isAuthenticated(request)
+                    || oidcAuthService.map(service -> service.isAuthenticated(request)).orElse(false);
+
+                if (!authenticated) {
                     Boolean isFromLoginPage = Optional.ofNullable(request.getHeaders().get("Referer"))
                         .map(referer -> referer.split("\\?")[0].endsWith("/login"))
                         .orElse(false);

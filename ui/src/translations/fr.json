@@ -2497,6 +2497,9 @@
       }
     },
     "setup": {
+      "oidc_sign_in": "Se connecter avec {provider}",
+      "oidc_default_provider": "SSO",
+      "oidc_error": "La connexion unique a échoué. Réessayez ou contactez votre administrateur.",
       "login": "Connexion",
       "login_title": "Connectez-vous à Kestra",
       "logout": "Déconnexion",

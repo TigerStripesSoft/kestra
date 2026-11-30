@@ -2497,6 +2497,9 @@
       }
     },
     "setup": {
+      "oidc_sign_in": "{provider} でサインイン",
+      "oidc_default_provider": "SSO",
+      "oidc_error": "シングルサインオンに失敗しました。もう一度お試しいただくか、管理者にお問い合わせください。",
       "login": "ログイン",
       "login_title": "Kestraにサインイン",
       "logout": "ログアウト",

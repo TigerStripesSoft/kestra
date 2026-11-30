@@ -50,7 +50,7 @@ export const useBaseMiscStore = () => {
     }
 
     async function loadAllUsages(days = 1) {
-        if (configs.value?.isBasicAuthInitialized && BasicAuth.isLoggedIn()) {
+        if ((configs.value?.isBasicAuthInitialized || configs.value?.isOidcEnabled) && BasicAuth.isLoggedIn()) {
             return MiscAPI.usages({days})
         }
         return {}

@@ -26,6 +26,8 @@
     "./misc": "./dist/misc.js",
     "./namespaces": "./dist/namespaces.js",
     "./notifications": "./dist/notifications.js",
+    "./oidc": "./dist/oidc.js",
+    "./oidc-admin": "./dist/oidc-admin.js",
     "./outputs": "./dist/outputs.js",
     "./plugins": "./dist/plugins.js",
     "./searchable-data": "./dist/searchable-data.js",
