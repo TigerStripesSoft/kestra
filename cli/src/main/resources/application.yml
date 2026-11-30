@@ -183,6 +183,29 @@ kestra:
         - "/api/v1/main/executions/webhook/"
         - "/api/v1/*/executions/webhook/"
 
+    # Sign in to the single Open Source account through an OpenID Connect provider, in addition to the
+    # basic-auth account which stays the fallback for the UI and the only method for API clients.
+    # Requires 'kestra.encryption.secret-key' to be set to the same value on every webserver instance.
+    # See docs/authentication/OIDC.md for the setup, the configuration reference and troubleshooting.
+    # oidc:
+    #   enabled: true
+    #   issuer: https://auth.example.com/realm
+    #   client-id: kestra
+    #   client-secret: ${OIDC_CLIENT_SECRET}
+    #   display-name: SSO
+    #   # Exactly the URL registered at the identity provider; derived from 'kestra.url' when omitted.
+    #   redirect-uri: https://kestra.example.com/api/v1/oidc/callback
+    #   # At least one of them is required: the instance has a single account, so any identity the
+    #   # provider authenticates would otherwise get it.
+    #   allowed-emails:
+    #     - admin@example.com
+    #   allowed-domains:
+    #     - example.com
+    #   scopes: [openid, email, profile]
+    #   require-verified-email: true
+    #   session-ttl: PT8H
+    #   allowed-algorithms: [RS256, ES256]
+
     preview:
       initial-rows: 100
       max-rows: 5000

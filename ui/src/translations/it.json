@@ -2497,6 +2497,9 @@
       }
     },
     "setup": {
+      "oidc_sign_in": "Accedi con {provider}",
+      "oidc_default_provider": "SSO",
+      "oidc_error": "Accesso con single sign-on non riuscito. Riprova o contatta l'amministratore.",
       "login": "Accedi",
       "login_title": "Accedi a Kestra",
       "logout": "Logout",

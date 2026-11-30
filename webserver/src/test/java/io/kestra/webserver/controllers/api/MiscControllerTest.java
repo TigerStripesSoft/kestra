@@ -107,6 +107,7 @@ class MiscControllerTest {
         assertThat(response.getFlowTemplate()).isEqualTo("tasks:\n  - id: configured\n    type: io.kestra.plugin.core.log.Log\n    message: Configured");
         assertThat(response.getIsAiApiKeyConfigured()).isNotNull();
         assertThat(response.getIsBasicAuthManagedByConfig()).isTrue();
+        assertThat(response.getIsOidcEnabled()).isFalse();
         // Nothing was upgraded here, so the UI must not be told to show a migration notice.
         assertThat(response.getVersionUpgrade()).isNull();
     }
@@ -114,14 +115,15 @@ class MiscControllerTest {
     @Test
     void getLoginConfiguration() {
         // /api/v1/configs/login is the only config endpoint reachable without authentication:
-        // it must expose isBasicAuthInitialized and nothing else (no version, commit id, queue
+        // it must expose the login methods and nothing else (no version, commit id, queue
         // type, plugin hash, system namespace, url, ...).
         TestAuthFilter.ENABLED = false;
         try {
             var response = client.toBlocking().retrieve(GET("/api/v1/configs/login"), Argument.mapOf(String.class, Object.class));
 
-            assertThat(response).containsOnlyKeys("isBasicAuthInitialized");
+            assertThat(response).containsOnlyKeys("isBasicAuthInitialized", "isOidcEnabled");
             assertThat(response.get("isBasicAuthInitialized")).isEqualTo(true);
+            assertThat(response.get("isOidcEnabled")).isEqualTo(false);
         } finally {
             TestAuthFilter.ENABLED = true;
         }

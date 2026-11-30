@@ -92,7 +92,7 @@
             return newUid
         })()
 
-        if (!config.isBasicAuthInitialized || !BasicAuth.isLoggedIn()) {
+        if ((!config.isBasicAuthInitialized && !config.isOidcEnabled) || !BasicAuth.isLoggedIn()) {
             return null
         }
 

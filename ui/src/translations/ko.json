@@ -2497,6 +2497,9 @@
       }
     },
     "setup": {
+      "oidc_sign_in": "{provider}(으)로 로그인",
+      "oidc_default_provider": "SSO",
+      "oidc_error": "싱글 사인온에 실패했습니다. 다시 시도하거나 관리자에게 문의하세요.",
       "login": "로그인",
       "login_title": "Kestra에 로그인",
       "logout": "로그아웃",

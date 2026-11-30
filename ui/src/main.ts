@@ -55,6 +55,7 @@ function setupAxios(router: Router) {
     const coreStore = useCoreStore()
     const unsavedChangesStore = useUnsavedChangesStore()
     const layoutStore = useLayoutStore()
+    const miscStore = useMiscStore()
 
     function beforeLogout() {
         document.body.classList.add("login")
@@ -80,7 +81,7 @@ function setupAxios(router: Router) {
             }
 
             const reauthenticated = await requestReauth({
-                signIn: BasicAuth.signIn,
+                signIn: miscStore.configs?.isBasicAuthInitialized === false ? undefined : BasicAuth.signIn,
                 confirm: async () => {
                     if (!BasicAuth.isLoggedIn()) throw new Error("The basic-auth session is not back yet.")
                 },
@@ -117,7 +118,7 @@ async function beforeResolve(router: Router, to: RouteLocationNormalized, from: 
         }
         const loginConfig = await miscStore.loadLoginConfig()
 
-        if(!loginConfig.isBasicAuthInitialized) {
+        if(!loginConfig.isBasicAuthInitialized && !loginConfig.isOidcEnabled) {
             // Since, Configs takes preference
             // we need to check if any regex validation error in BE.
             const validationErrors = await miscStore.loadBasicAuthValidationErrors()

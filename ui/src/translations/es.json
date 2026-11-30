@@ -2497,6 +2497,9 @@
       }
     },
     "setup": {
+      "oidc_sign_in": "Iniciar sesión con {provider}",
+      "oidc_default_provider": "SSO",
+      "oidc_error": "No se pudo iniciar sesión con el inicio de sesión único. Inténtalo de nuevo o contacta con el administrador.",
       "login": "Iniciar sesión",
       "login_title": "Iniciar sesión en Kestra",
       "logout": "Cerrar sesión",
